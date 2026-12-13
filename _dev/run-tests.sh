@@ -6,9 +6,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 # 1) jsdom (yoksa /tmp/piltest'e kur)
-if [ ! -d /tmp/piltest/node_modules/jsdom ]; then
+if [ ! -d /tmp/piltest/node_modules/jsdom ] || [ "$(node -e "console.log(require('/tmp/piltest/node_modules/jsdom/package.json').version.split('.')[0])" 2>/dev/null)" != "28" ]; then
   echo "jsdom kuruluyor (/tmp/piltest)..."
-  mkdir -p /tmp/piltest && (cd /tmp/piltest && npm i jsdom >/dev/null 2>&1)
+  mkdir -p /tmp/piltest && (cd /tmp/piltest && npm i jsdom@28 >/dev/null 2>&1) # v218: sürüm sabit — 31 odak davranışı farklı (focus-keep), 24/26 TextEncoder yok (security); 27-28 hepsi temiz
 fi
 export NODE_PATH=/tmp/piltest/node_modules
 
