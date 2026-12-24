@@ -110,7 +110,7 @@ setTimeout(()=>{ try {
   console.log('  bilgi: state boyutu ' + (boyut/1024/1024).toFixed(2) + ' MB');
   t('state < 4.5MB (kota emniyeti)', boyut < 4.5*1024*1024, boyut);
   w.eval('save()');
-  t('save() kaydetti (yerel anahtar dolu)', ev("(localStorage.getItem('pilateria')||'').length") > 100000);
+  t('save() kaydetti (yerel anahtar çözülünce state ile BİREBİR; v220: büyük kayıt sıkıştırılmış)', ev("(typeof __pilLiveGet220 === 'function' ? __pilLiveGet220() : (localStorage.getItem('pilateria')||'')) === JSON.stringify(state)") === true && boyut > 100000);
 
   console.log('[2] PERFORMANS (jsdom; ust sinirlar comert — felaket yakalar)');
   function sure(fn){ const t0=Date.now(); fn(); return Date.now()-t0; }

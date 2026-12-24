@@ -25,7 +25,7 @@ T('more-sheet var', !!d.getElementById('more-sheet-bg'));
 T('FAB var', !!d.querySelector('.fab, #fab, [class*="fab"]'));
 T('members-cards konteyneri var', !!d.getElementById('members-cards'));
 T('members-table-wrap var', !!d.getElementById('members-table-wrap'));
-T('update-banner varsayılan gizli', (d.getElementById('new-version-banner')||{}).style && d.getElementById('new-version-banner').style.display === 'none');
+T('update-banner varsayılan gizli', /(^|;)\s*display:\s*none/.test((d.getElementById('new-version-banner') || { getAttribute() { return ''; } }).getAttribute('style') || '')); // v219: jsdom 28 .style okuması büyük sayfada boş dönüyor — öznitelikten bak
 T('viewport-fit=cover', /viewport-fit=cover/.test(html));
 T('theme-color meta var', !!d.querySelector('meta[name="theme-color"]'));
 
