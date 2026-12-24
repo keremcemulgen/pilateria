@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-version" content="2026.12.24.142-deneme">
+<meta name="app-version" content="2026.12.24.143-deneme">
 <script>/* DENEME KOPYASI — depolama kalkanı: gerçek uygulamanın deposuna yazılmaz */
 (function(){
   var P = 'deneme:', mem = {}, ss = null;
@@ -2481,12 +2481,27 @@ function __finNormalize196(st) {
   if (!st.finAccounts.some(function(a){ return a && a.id === FIN_ACC_BANK; })) st.finAccounts.push({ id: FIN_ACC_BANK, kind: 'account', type: 'bank', name: 'Banka', bank: '', owner: '', openingDate: '', openingBalance: 0, active: true });
   st.finAccounts.forEach(function(a){ if (!a) return; a.kind = 'account'; if (a.id === FIN_ACC_CASH) a.type = 'cash'; else if (a.id === FIN_ACC_BANK) a.type = 'bank'; else if (!a.type) a.type = 'card'; if (a.active === undefined) a.active = true; });
 }
+// ===== v220: ANA KAYIT DEPOSU — düz JSON; platform bütçesinin %60'ını geçince PLZ sıkıştırılmış. Okuma/yazma yalnız bu üç yardımcıdan. =====
+function __pilLiveUnpack220(v) {
+  if (!v || String(v).slice(0, 5) !== 'PLZ1:') return v || '';
+  if (!__PLZ_MARK) __PLZ_MARK = 'PLZ1:'; // açılışta load() codec satırından ÖNCE çalışır (var henüz atanmamış)
+  return __plzDecompress(v);
+}
+function __pilLiveGet220() { return __pilLiveUnpack220(__DLS.getItem('pilateria')); } // düz JSON metni ('' = yok)
+function __pilLivePack220(json, force) {
+  try {
+    if (!force && json.length <= __pilLsBudget203() * 0.6) return json;
+    const z = __plzCompress(json);
+    if (z.length < json.length && __plzDecompress(z) === json) return z; // çözülünce birebir aynı değilse ASLA yazılmaz
+  } catch(e) {}
+  return json;
+}
 function load() {
   let raw = '';
   try { raw = __DLS.getItem('pilateria') || ''; } catch(e) { raw = ''; }
   if (!raw) { const __d = structuredClone(DEFAULT_STATE); try { __finNormalize196(__d); } catch(e) {} return __d; }
   try {
-    const s = JSON.parse(raw);
+    const s = JSON.parse(__pilLiveUnpack220(raw)); // v220
     if (!s || typeof s !== 'object' || !Array.isArray(s.members)) {
       throw new Error('Invalid state structure (members yok)');
     }
@@ -2600,7 +2615,7 @@ function load() {
       // v125: bozuk-yedek anahtarlari sinirsiz birikiyordu — yazarken de en fazla 2 tut
       const __oldCb = []; for (let i = 0; i < __DLS.length; i++) { const k = __DLS.key(i); if (k && k.indexOf('pilateria_corrupted_BACKUP_') === 0) __oldCb.push(k); }
       __oldCb.sort(); while (__oldCb.length >= 2) { try { __DLS.removeItem(__oldCb.shift()); } catch(_) {} }
-      __DLS.setItem('pilateria_corrupted_BACKUP_' + Date.now(), __plzCompress(raw.substring(0, 100000))); // v204
+      __DLS.setItem('pilateria_corrupted_BACKUP_' + Date.now(), raw.slice(0, 5) === 'PLZ1:' ? raw : __plzCompress(raw.substring(0, 100000))); // v204 · v220: sıkıştırılmış ana kayıt kesilmeden saklanır
     } catch(_) {}
     setTimeout(() => {
       alert(
@@ -2700,8 +2715,9 @@ function save() {
     __pilTombRecord();        // v118: buluttan silme YALNIZ burada doğan açık niyetle yapılır
     try { __undoTrack(__pilLastRows); __pilLastRows = null; } catch(e) {} // v165: geri alma — baska cihazdan gelen degisiklik damgasi
     const __json203 = JSON.stringify(state);
-    try { const __old203 = (__DLS.getItem('pilateria') || '').length; if (__json203.length > __old203) __pilLsMakeRoom203(__json203.length - __old203, 'pilateria'); } catch(e) {} // v203: yazımdan ÖNCE bütçeye göre yer aç (kota hatasına hiç düşmesin)
-    __DLS.setItem('pilateria', __json203);
+    const __live220 = __pilLivePack220(__json203); // v220: büyükse sıkıştırılmış
+    try { const __old203 = (__DLS.getItem('pilateria') || '').length; if (__live220.length > __old203) __pilLsMakeRoom203(__live220.length - __old203, 'pilateria'); } catch(e) {} // v203: yazımdan ÖNCE bütçeye göre yer aç (kota hatasına hiç düşmesin)
+    __DLS.setItem('pilateria', __live220);
     markDirtyAndSchedulePush(); // v27 OTOMATİK SENKRON
     if (SUPABASE_MODE) sbSchedulePush(); // v33: Supabase anlık senkron
     if (SUPABASE_MODE && !window.__pilSuppressDirty && !__sbApplying) __trace('✎ YEREL değişiklik kaydedildi');
@@ -2715,8 +2731,9 @@ function save() {
         window.__pilQuotaRetry = true;
         try {
           __pilStoragePrune(true);
-          try { const __j = JSON.stringify(state); __pilLsMakeRoom203(__j.length, 'pilateria'); } catch(_) {} // v203: halka dahil her yedeği feda et — CANLI hâl her zaman yazılır
-          __DLS.setItem('pilateria', JSON.stringify(state));
+          const __j = __pilLivePack220(JSON.stringify(state), true); // v220: kota yolunda her zaman sıkıştır
+          try { __pilLsMakeRoom203(__j.length, 'pilateria'); } catch(_) {} // v203: halka dahil her yedeği feda et — CANLI hâl her zaman yazılır
+          __DLS.setItem('pilateria', __j);
           window.__pilQuotaRetry = false;
           try { if (typeof __trace === 'function') __trace('🧹 DEPO DOLDU — eski yedekler budandi, kayit kurtarildi'); } catch(_) {}
           if (window.plToast) plToast('🧹 Yerel depo doldu — eski yedekler budandı, kaydın kurtarıldı');
@@ -17195,7 +17212,7 @@ async function pullFromCloud(silent) {
     }
     // v30 GÜVENLİK: buluttaki hali yazmadan önce CİHAZDAKİ hali yedekle (tek slot)
     try {
-      const __cur = __DLS.getItem('pilateria');
+      const __cur = __pilLiveGet220();
       if (__cur) __pilBackupSet('pilateria_pre_pull_backup', JSON.stringify({ at: new Date().toISOString(), state: __cur })); // v203 bütçe · v204 sıkıştırılmış
     } catch(e){}
     state = { ...structuredClone(DEFAULT_STATE), ...record };
@@ -17477,7 +17494,7 @@ async function sbResync(reason) {
         const a = ((state && state[p[0]]) || []).length, b = ((__incoming && __incoming[p[0]]) || []).length;
         if (b < a) __shrink.push(p[1] + ' ' + a + '→' + b);
       });
-      const __cur = __shrink.length ? __DLS.getItem('pilateria') : null;
+      const __cur = __shrink.length ? __pilLiveGet220() : null;
       if (__cur) {
         // FAKİRLEŞTİRME KORUMASI: mevcut yedek daha zenginse (art arda ikinci azalma) DOKUNMA.
         let __old = -1;
@@ -17763,7 +17780,7 @@ function __pilDailySnapshot() {
     const day = new Date().toISOString().slice(0, 10);
     const key = 'pilateria_daily_' + day;
     if (__DLS.getItem(key)) return;
-    const cur = __DLS.getItem('pilateria');
+    const cur = __pilLiveGet220();
     if (!cur) return;
     try { const st = JSON.parse(cur); if (!(((st.members || []).length) || ((st.payments || []).length))) return; } catch(e) { return; } // bos hali gunluk yedege yazma
     const mine = [];
@@ -18046,7 +18063,7 @@ async function sbLoadAll() {
   // v103 (Kerem, VERI KURTARMA KALKANI): NORMAL yukleme (bulut -> cihaz) cihazdaki veriyi EZMEDEN once:
   // (a) cihaz halini yedekle (v118: 5 slotluk halka + uyumluluk slotu) -> kurtarma konsollarinda gorunur.
   // (b) cihaz buluttan DAHA YENI gorunuyorsa EZME; once BIRLESTIRME teklif et (upsert, silme yok).
-  try { if ((state.members || []).length) __pilPreCloudRing(__DLS.getItem('pilateria')); } catch(e){}   // v118: 5 slotluk halka
+  try { if ((state.members || []).length) __pilPreCloudRing(__pilLiveGet220()); } catch(e){}   // v118: 5 slotluk halka
   try {
     const __cloudSt = sbRowsToState(JSON.parse(JSON.stringify(all)));
     const __c = function(st){ return { m:(st.members||[]).length, l:(st.lessons||[]).length, p:(st.payments||[]).length }; };
@@ -18212,7 +18229,7 @@ async function sbDiffPush() {
   const __resetOk = window.__pilAllowMassDelete && (Date.now() - window.__pilAllowMassDelete) < 300000;
   const __massDelete = !__resetOk && ((__delTotal > 15 && __delTotal > __shadowTotal * 0.3) || __wipeTables.length > 0);
   if (__massDelete) {
-    try { const __cur = __DLS.getItem('pilateria'); if (__cur) __pilBackupSet('pilateria_mass_delete_backup', JSON.stringify({ at: new Date().toISOString(), state: __cur })); } catch(e) {} // v203 bütçe · v204 sıkıştırılmış
+    try { const __cur = __pilLiveGet220(); if (__cur) __pilBackupSet('pilateria_mass_delete_backup', JSON.stringify({ at: new Date().toISOString(), state: __cur })); } catch(e) {} // v203 bütçe · v204 sıkıştırılmış
     __trace('⛔ SİLME SİGORTASI (push): ' + __delTotal + ' kayıt silme girişimi ENGELLENDİ' + (__wipeTables.length ? ' (tablo boşaltma: ' + __wipeTables.join(',') + ')' : '') + ' — bulut KORUNDU, yerel sunucudan tazelenecek');
     try { if (window.plToast) plToast('⛔ Toplu silme engellendi — bulut verileri KORUNDU'); } catch(e) {}
   }
@@ -18247,8 +18264,8 @@ async function sbDiffPush() {
     const __inf210 = {}; // v210: yoldaki upsert içeriği (kendi yankımızı tanımak için)
     try { __sbInflight210[t] = __sbInflight210[t] || {}; ups.forEach(u => { const c = __sbCanon210(rows[t][u.id]); __inf210[u.id] = c; __sbInflight210[t][u.id] = c; }); if (dels.length) { __sbOwnDel210[t] = __sbOwnDel210[t] || {}; const __nw = Date.now(); dels.forEach(id => { __sbOwnDel210[t][id] = __nw; }); } } catch(e) {}
     try {
-      if (ups.length) { const r = await sbClient.from(t).upsert(ups); if (r.error) { okAll = false; __pushErrors.push(t+': '+(r.error.message||r.error.code||JSON.stringify(r.error))); console.error('[sb] upsert', t, r.error); continue; } }
-      if (dels.length) { const r2 = await sbClient.from(t).delete().in('id', dels); if (r2.error) { okAll = false; __pushErrors.push('SİL '+t+': '+(r2.error.message||r2.error.code||'?')); console.error('[sb] delete', t, r2.error); continue; } }
+      if (ups.length) { let r = {}; for (let i = 0; i < ups.length && !r.error; i += 500) r = (await sbClient.from(t).upsert(ups.slice(i, i + 500))) || {}; if (r.error) { okAll = false; __pushErrors.push(t+': '+(r.error.message||r.error.code||JSON.stringify(r.error))); console.error('[sb] upsert', t, r.error); continue; } }
+      if (dels.length) { let r2 = {}; for (let i = 0; i < dels.length && !r2.error; i += 100) r2 = (await sbClient.from(t).delete().in('id', dels.slice(i, i + 100))) || {}; if (r2.error) { okAll = false; __pushErrors.push('SİL '+t+': '+(r2.error.message||r2.error.code||'?')); console.error('[sb] delete', t, r2.error); continue; } }
       ups.forEach(u => { __sbShadow[t] = __sbShadow[t] || {}; __sbShadow[t][u.id] = upJson[u.id]; });
       dels.forEach(id => { delete __sbShadow[t][id]; if (__sbVer[t]) delete __sbVer[t][id]; });
     } catch(e) { okAll = false; console.error('[sb] push', t, e); }
@@ -18265,7 +18282,7 @@ async function sbDiffPush() {
   if (__pushedSummary.length) __trace((okAll?'▶ BULUTA gönderildi: ':'⚠ BULUTA gönderilemedi: ')+__pushedSummary.join(' | ')+(__pushErrors.length?('  ‹HATA› '+__pushErrors.join(' ; ')):''));
   if (okAll) { __sbLastPushAt = Date.now(); try { __DLS.removeItem(DIRTY_KEY); } catch(e){} }
   if (okAll && __lesChanged212) { try { __sbScheduleLessonRecount212(); } catch(e) {} } // v212: silme/eklemeden sonra bulut SUNUCUDAN yeniden sayılır (bayat sayaç "EKSİK" demesin)
-  else { clearTimeout(__sbPushTimer); __sbPushTimer = setTimeout(sbFlushPush, 15000); }
+  if (!okAll) { clearTimeout(__sbPushTimer); __sbPushTimer = setTimeout(sbFlushPush, 15000); }
   setCloudDot && setCloudDot(okAll ? 'ok' : 'offline');
 }
 
@@ -18393,7 +18410,7 @@ function sbSubscribeAll() {
           window.__rtDelWin.push(__dnow);
           if (window.__rtDelWin.length > 25) { // v112: 12 -> 25 (mesru toplu islemler 12'yi asabiliyor; wipe yuzlercedir)
             window.__rtDelTripped = true;
-            try { const __cur = __DLS.getItem('pilateria'); if (__cur) __pilBackupSet('pilateria_mass_delete_backup', JSON.stringify({ at: new Date().toISOString(), state: __cur })); } catch(e) {} // v203 bütçe · v204 sıkıştırılmış
+            try { const __cur = __pilLiveGet220(); if (__cur) __pilBackupSet('pilateria_mass_delete_backup', JSON.stringify({ at: new Date().toISOString(), state: __cur })); } catch(e) {} // v203 bütçe · v204 sıkıştırılmış
             __trace('⛔ REALTIME SİLME SİGORTASI ATTI: buluttan toplu silme algılandı — bu cihazdaki veriler KORUNDU (recover.html ile geri yüklenebilir)');
             try { if (window.plToast) plToast('⛔ Toplu silme algılandı — bu cihazdaki veriler KORUNDU!'); } catch(e) {}
             try { setCloudDot && setCloudDot('offline'); } catch(e) {}
@@ -18775,7 +18792,7 @@ async function restorePrePullBackup() {
     const b = JSON.parse(raw);
     const when = b.at ? new Date(b.at).toLocaleString('tr-TR') : '?';
     if (!(await plConfirm(`Buluttan çekmeden ÖNCE bu cihazda duran veri (${when}) geri yüklenecek ve buluta bu hali yazılacak.\n\nDevam edeyim mi?`, 'Geri Yükle'))) return;
-    __DLS.setItem('pilateria', b.state);
+    { const __z220 = __pilLivePack220(String(b.state)); __pilLsMakeRoom203(__z220.length, 'pilateria'); __DLS.setItem('pilateria', __z220); }
     __DLS.setItem(DIRTY_KEY, '1'); // geri yüklenen hal buluta da gitsin
     if (window.plToast) plToast('✓ Çekme öncesi veri geri yüklendi — yenileniyor');
     setTimeout(() => location.reload(), 900);
@@ -19100,7 +19117,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ========== SÜRÜM TAKİBİ ==========
-const APP_VERSION = '2026.12.24.142-deneme';
+const APP_VERSION = '2026.12.24.143-deneme';
 window.APP_VERSION = APP_VERSION; // debug/test için global
 if (!window.structuredClone) window.structuredClone = function(o){ return JSON.parse(JSON.stringify(o)); }; // v140: eski Chromium (<98) emniyeti — state JSON-güvenli
 const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 dakika
@@ -19226,7 +19243,7 @@ init().catch(function(e){ console.error('[init] acilis hatasi', e); });   // v12
     tb.onclick=function(){ var n=curT()==='dark'?'light':'dark'; setT(n); window.plToast(n==='dark'?'Koyu tema':'Acik tema'); };
     hdr.appendChild(tb);
   }
-  if(window.switchPage){ var _sp=window.switchPage; window.switchPage=function(p){ if(document.startViewTransition && !reduce){ try{ document.startViewTransition(function(){ _sp(p); }); }catch(e){ _sp(p); } } else { _sp(p); } }; }
+  if(window.switchPage){ var _sp=window.switchPage; window.switchPage=function(p){ if(document.startViewTransition && !reduce){ try{ var vt=document.startViewTransition(function(){ _sp(p); }); [vt&&vt.ready,vt&&vt.finished].forEach(function(q){ if(q&&q.catch) q.catch(function(){}); }); }catch(e){ _sp(p); } } else { _sp(p); } }; }
   var bg=document.createElement('div'); bg.className='cmdk-bg';
   bg.innerHTML='<div class="cmdk"><input type="text" placeholder="Komut ara: sayfa, yeni kayit, tema..." aria-label="Komut ara"><div class="cmdk-list"></div></div>';
   document.body.appendChild(bg);
