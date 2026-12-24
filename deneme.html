@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-version" content="2026.12.24.143-deneme">
+<meta name="app-version" content="2026.12.24.144-deneme">
 <script>/* DENEME KOPYASI — depolama kalkanı: gerçek uygulamanın deposuna yazılmaz */
 (function(){
   var P = 'deneme:', mem = {}, ss = null;
@@ -1047,6 +1047,7 @@
     .mc-due { color:var(--bad, #d24a47) !important; }
     .mc-dates { font-size:12px; color:var(--muted, #697077); margin-top:5px; } /* v211 */
     .mc-gwin { font-size:12px; color:var(--muted, #697077); margin:-2px 2px 6px 12px; } /* v211 */
+    #payments-tbody td.pay-nonote221 { display:none !important; } #payments-tbody td.card-actions { display:flex !important; gap:8px; } #payments-tbody td.card-actions .btn { flex:1; margin:0; } /* v221 telefon */
     .mc-dates.mc-nolesson, .mc-gwin.mc-nolesson { color:var(--bad, #d24a47); font-weight:700; } /* v211 */
     .mc-actions { display:flex; gap:6px; margin-top:10px; }
     .mc-actions .btn { flex:1; min-height:42px; font-size:13px !important; padding:8px 4px; white-space:nowrap; }
@@ -1446,12 +1447,12 @@ body.pl-authlock > *:not(#sb-auth-overlay) { visibility:hidden !important; }
   <div class="row" style="margin-bottom:10px;align-items:center;gap:8px;flex-wrap:wrap;">
     <label style="font-size:13px;color:var(--muted);font-weight:600;">📅 Panel ayı:</label>
     <input type="month" id="dash-month" onchange="window.__dashMonthUserSet=true; renderDashboard()" style="max-width:180px;">
-    <span style="font-size:12px;color:var(--muted);">(tahsilat = bu ayın paketleri, Üyeler › Ödenmiş ile aynı · net kâr = para esası, Finans › Özet ile aynı)</span>
+    <span style="font-size:12px;color:var(--muted);">(tahsilat = bu ayın paketleri için alınan ödemeler)</span>
   </div>
   <div class="grid-stats">
     <div class="stat blue"><div class="label">Aktif Üye</div><div class="value" id="s-members">0</div></div>
-    <div class="stat ok"><div class="label" id="s-revenue-label" title="Bu ayın paketleri için alınan ödemeler (ödeme günü fark etmez) — Üyeler › Ödenmiş ile aynı. O ay kasaya giren para: Finans › Özet">Bu Ay Gelir (₺)</div><div class="value" id="s-revenue">0</div><div class="stat-sub212" id="s-revenue-sub">bu ayın paketleri · Üyeler › Ödenmiş ile aynı</div></div>
-    <div class="stat blue"><div class="label" id="s-netprofit-label" title="Para esası: o ay giren − çıkan (stüdyo) — Finans › Özet ile aynı">Net Kâr — stüdyo (₺)</div><div class="value" id="s-netprofit">—</div><div class="stat-sub212" id="s-netprofit-sub">para esası · o ay giren − çıkan</div></div>
+    <div class="stat ok"><div class="label" id="s-revenue-label" title="Bu ayın paketleri için alınan ödemeler (ödeme günü fark etmez) — Finans sayfasındaki toplamla aynı">Bu Ay Gelir (₺)</div><div class="value" id="s-revenue">0</div><div class="stat-sub212" id="s-revenue-sub">bu ayın paketleri · Üyeler › Ödenmiş ile aynı</div></div>
+    <div class="stat blue" id="s-netprofit-card221" hidden style="display:none;"><div class="label" id="s-netprofit-label" title="Para esası: o ay giren − çıkan (stüdyo) — Finans › Özet ile aynı">Net Kâr — stüdyo (₺)</div><div class="value" id="s-netprofit">—</div><div class="stat-sub212" id="s-netprofit-sub">para esası · o ay giren − çıkan</div></div>
     <div class="stat warn"><div class="label">Bu Hafta Dersler</div><div class="value" id="s-lessons">0</div></div>
     <div class="stat"><div class="label" id="s-occupancy-label">Bu Ay Doluluk</div><div class="value" id="s-occupancy">—</div></div>
     <div class="stat bad"><div class="label">1 Kalan / Biten</div><div class="value" id="s-low">0</div></div>
@@ -1681,6 +1682,31 @@ body.pl-authlock > *:not(#sb-auth-overlay) { visibility:hidden !important; }
 
 <!-- PAYMENTS -->
 <section class="page" id="page-payments">
+  <!-- v221: yalnız üye ödemeleri (Kerem 24.12) -->
+  <div class="card">
+    <h2>💰 Üye Ödemeleri</h2>
+    <div class="toolbar">
+      <button class="btn" onclick="openPaymentModal()">+ Ödeme Kaydet</button>
+      <input type="month" id="pay-month" onchange="renderPayments()" title="Hangi ayın ödemeleri">
+      <button class="btn small secondary" onclick="document.getElementById('pay-month').value='';renderPayments()">Tüm aylar</button>
+      <select id="pay-member-filter" onchange="renderPayments()">
+        <option value="">Tüm üyeler</option>
+      </select>
+      <select id="pay-method-filter" onchange="renderPayments()">
+        <option value="">Nakit + IBAN</option><option value="Nakit">Yalnız Nakit</option><option value="IBAN">Yalnız IBAN</option>
+      </select>
+    </div>
+    <div id="pay-summary" class="grid-stats"></div>
+    <div class="table-wrap">
+      <table class="resp-cards">
+        <thead><tr>
+          <th>Ödeme Tarihi</th><th>Üye</th><th>Hangi Ay</th><th>Tutar</th><th>Yöntem</th><th>Not</th><th>İşlem</th>
+        </tr></thead>
+        <tbody id="payments-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="fin-legacy221" hidden style="display:none;"><!-- v221: ayrıntılı finans ekranı kaldırıldı; kayıtlar silinmedi -->
   <div class="card" style="padding:10px 12px;">
     <div class="fin-tabs" id="fin-tabs">
       <button class="fin-tab pl-owner-only" data-fin="ozet" onclick="finSwitchTab196('ozet')">📊 Özet</button>
@@ -1700,14 +1726,9 @@ body.pl-authlock > *:not(#sb-auth-overlay) { visibility:hidden !important; }
   <div class="fin-panel active" id="fin-panel-moves">
   <div class="card">
     <div class="toolbar">
-      <button class="btn" onclick="openPaymentModal()">+ Üye ödemesi</button>
       <button class="btn secondary pl-owner-only" onclick="finOpenExpenseForm209()" title="Elle gider ekle (kartla ödenenler ekstreden gelir)">+ Gider</button>
       <button class="btn secondary pl-owner-only" onclick="openFinImportModal196()" title="Kredi kartı ekstresini yükle (PDF / CSV / metin): giderler okunur, kategori önerilir, aynı kayıt iki kez yazılmaz, düzenli kalemler kendiliğinden kapanır">📄 Kart ekstresi yükle</button>
       <button class="btn secondary pl-owner-only" onclick="openFinMoveModal196()" title="Hesaplar arası aktarma (kasadan bankaya…), kart borcu ödeme, maaş vb. gelir, bakiye düzeltme">⇄ Para aktar</button>
-      <input type="month" id="pay-month" onchange="renderPayments()">
-      <select id="pay-member-filter" onchange="renderPayments()">
-        <option value="">Tüm üyeler</option>
-      </select>
     </div>
     <div id="fin-balance-line" class="fin-bal pl-owner-only"></div>
     <details id="fin-moves-card" class="pl-owner-only" style="margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;">
@@ -1719,7 +1740,6 @@ body.pl-authlock > *:not(#sb-auth-overlay) { visibility:hidden !important; }
       <div id="fin-unassigned" style="display:none;" class="fin-warn"></div>
       <div class="table-wrap"><table class="resp-cards fin-table"><thead><tr><th>Tarih</th><th>Hesap</th><th>Tür</th><th>Kim / Ne</th><th>Tutar</th><th>Not</th><th>İşlem</th></tr></thead><tbody id="fin-moves-tbody"></tbody></table></div>
     </details>
-    <div id="pay-summary" class="grid-stats"></div>
     <details id="expenses-card" style="margin:10px 0;padding:10px 12px;background:#FFF8F2;border:1px solid #F0DCC8;border-radius:10px;">
       <summary style="cursor:pointer;font-weight:700;">💸 Giderler <span id="expenses-total" style="font-weight:400;color:var(--muted);margin-left:6px;"></span></summary>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0;">
@@ -1739,14 +1759,6 @@ body.pl-authlock > *:not(#sb-auth-overlay) { visibility:hidden !important; }
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">Hoca maaşları buraya elle YAZILMAZ (Hocalar sayfasından gelir, çift sayım olmaz). 🧾 Faturalı işareti: KDV indirimi ve devlet nazarındaki gider bu kayıtlardan hesaplanır — Stopaj/Bağkur/KDV Ödemesi kategorilerinde KDV %0 seç.</div>
       <div id="expenses-list"></div>
     </details>
-    <div class="table-wrap">
-      <table class="resp-cards">
-        <thead><tr>
-          <th>Tarih</th><th>Üye</th><th>Paket</th><th>Kampanya</th><th>Tutar</th><th>Yöntem</th><th>Not</th><th>İşlem</th>
-        </tr></thead>
-        <tbody id="payments-tbody"></tbody>
-      </table>
-    </div>
   </div>
   </div>
   <div class="fin-panel" id="fin-panel-cari"><div class="card"><div id="fin-cari-body"></div></div></div>
@@ -1779,6 +1791,7 @@ body.pl-authlock > *:not(#sb-auth-overlay) { visibility:hidden !important; }
   </div>
   </div>
   <div class="fin-panel" id="fin-panel-accounts"><div class="card"><h2>⚙️ Hesaplar ve düzenli ödemeler</h2><div class="fin-note">Kasan, bankaların ve kartların; her ay tekrar eden ödemeler ve gelirler. Bakiye: açılış bakiyesi + sonraki giriş–çıkışlar (kendiliğinden hesaplanır).</div><div id="fin-accounts-body"></div></div></div>
+  </div>
 </section>
 
 <!-- SETTINGS -->
@@ -4189,7 +4202,7 @@ function refreshAll() {
   try { if (typeof renderInstructors === 'function') renderInstructors(); } catch(e) { console.error('renderInstructors', e); }
   try { if (typeof renderSalaries === 'function') renderSalaries(); } catch(e) { console.error('renderSalaries', e); }
   try { if (typeof renderPayments === 'function') renderPayments(); } catch(e) { console.error('renderPayments', e); }
-  try { if (typeof renderReports === 'function') renderReports(); } catch(e) { console.error('renderReports', e); }
+  try { if (typeof renderReports === 'function' && !finSimple221()) renderReports(); } catch(e) { console.error('renderReports', e); }
   try { if (typeof refreshGroupDetailIfOpen === 'function') refreshGroupDetailIfOpen(); } catch(e) { console.error('refreshGroupDetailIfOpen', e); }
   try { if (typeof refreshMemberDetailIfOpen === 'function') refreshMemberDetailIfOpen(); } catch(e) { console.error('refreshMemberDetailIfOpen', e); }
 }
@@ -4838,7 +4851,7 @@ function renderDashboard() {
 
   // Overdue payments
   const overdue = getOverduePayments();
-  const __ovNote197 = (function(){ try { const s2 = (typeof finStartMonth196 === 'function') ? finStartMonth196() : ''; return s2 ? '<div style="font-size:12px;color:var(--muted);margin-top:6px;">📅 ' + pkgMonthLabel(s2) + ' ve sonrası hesaba girer (Finans › 🏦 Hesaplar › Finans başlangıç ayı)</div>' : ''; } catch(e) { return ''; } })(); // v197
+  const __ovNote197 = (function(){ try { const s2 = (typeof finStartMonth196 === 'function') ? finStartMonth196() : ''; return s2 ? '<div style="font-size:12px;color:var(--muted);margin-top:6px;">📅 ' + pkgMonthLabel(s2) + ' ve sonrası listelenir</div>' : ''; } catch(e) { return ''; } })(); // v197
   const ocard = document.getElementById('overdue-card');
   const olist = document.getElementById('overdue-list');
   if (!overdue.length) { ocard.style.display='none'; }
@@ -14245,7 +14258,9 @@ function finSwitchTab196(tab) {
   document.querySelectorAll('#page-payments .fin-panel').forEach(function(p){ p.classList.toggle('active', p.id === 'fin-panel-' + __finTab196); });
   renderFinance196();
 }
+function finSimple221() { return window.__FIN_DETAIL_221 !== true; } // v221: ayrıntılı finans kapalı (true yalnız testlerde)
 function renderFinance196() {
+  if (finSimple221()) return; // v221
   try { __finNormalize196(state); } catch(e) {}
   const staff = !!(typeof SUPABASE_MODE !== 'undefined' && SUPABASE_MODE && typeof __sbRole !== 'undefined' && __sbRole === 'staff');
   if (!__finTab196) __finTab196 = (!staff && finActive196()) ? 'ozet' : 'moves'; // v196 adım 3 · v208: varsayılan Özet
@@ -14510,6 +14525,7 @@ async function removeFinCp196(id) {
 }
 // ─────────── ŞABLONLAR → VADE KALEMLERİ (tembel, idempotent, deterministik id) ───────────
 function finEnsureTemplateDues196() {
+  if (finSimple221()) return 0; // v221: yeni düzenli kalem üretilmez
   if (!finCloudReady196()) return 0;
   __finNormalize196(state);
   const cur = currentMonth(); const until = finMonthAdd196(cur, 1); const floor = finMonthAdd196(cur, -12);
@@ -15479,6 +15495,7 @@ function __finAutoReady209() {
 }
 function finTplMode209(tp) { if (!tp) return 'manual'; const a = finAccount196(tp.accountId || ''); if (a && a.type === 'card') return 'card'; if (!a || tp.auto === false) return 'manual'; return 'auto'; }
 function finAutoPayDues209() {
+  if (finSimple221()) return 0; // v221 (Kerem "İkisi de dursun"): düzenli kalemler kendiliğinden ödendi yazılmaz
   if (!__finAutoReady209()) return 0;
   const today = todayISO(); let n = 0;
   const tpls = {}; (state.finTemplates || []).forEach(function(t){ if (t && t.id) tpls[t.id] = t; });
@@ -15984,43 +16001,30 @@ function __renderPaymentRecords196() {
   mf.innerHTML = '<option value="">Tüm üyeler</option>' + state.members.slice().sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
   mf.value = cur;
   const mm = document.getElementById('pay-month').value;
-  try { renderExpenses(mm || currentMonth()); } catch(e) {} // v127
-  try { renderTaxLedger(mm || currentMonth()); } catch(e) {} // v137
+  if (!finSimple221()) { try { renderExpenses(mm || currentMonth()); } catch(e) {} try { renderTaxLedger(mm || currentMonth()); } catch(e) {} } // v127 · v137 · v221
   const fm = document.getElementById('pay-member-filter').value;
   let list = state.payments.slice().sort((a,b)=>b.date.localeCompare(a.date));
   if (mm) list = list.filter(p=>paymentMonthOf(p)===mm); // v58 KANON: PAKET AYINA gore listele (gec odeme dogru ayda)
   if (fm) list = list.filter(p=>p.memberId===fm);
-  const total = list.reduce((a,b)=>a+(+b.amount||0),0);
-  const totalSess = (function(){ const seen = {}; let t = 0; list.forEach(function(p){ if (!p || p.refund) return; const k = (p.memberId||'') + '|' + (p.groupId||'') + '|' + paymentMonthOf(p); if (seen[k]) return; seen[k] = 1; t += (+p.sessions||0); }); return t; })(); // v176 (F15): taksitler ayni paketin hakkini tekrar saymaz
-  document.getElementById('pay-summary').innerHTML = `
-    <div class="stat ok"><div class="label">Toplam Tutar</div><div class="value">${money(total)} ₺</div>${mm ? `<div style="font-size:10px;color:var(--muted);">📦 ${escapeHtml(pkgMonthLabel(mm))} paketleri için alınan (liste paket ayına göre)</div>` : ''}</div>
-    <div class="stat blue"><div class="label">Toplam Ders Hakkı</div><div class="value">${totalSess}</div></div>
-    <div class="stat warn"><div class="label">Ödeme Sayısı</div><div class="value">${list.length}</div></div>
-  `;
+  const __ym = (document.getElementById('pay-method-filter') || {}).value || '';
+  const __sum = l => l.reduce((a,b)=>a+(+b.amount||0),0);
+  const __cash = list.filter(p=>p.method==='Nakit'), __iban = list.filter(p=>p.method==='IBAN'), __oth = list.filter(p=>p.method!=='Nakit' && p.method!=='IBAN'); // eski kayıtlar: kredi kartı / yöntemsiz
+  const __box = (cls, lbl, l) => `<div class="stat ${cls}"><div class="label">${lbl}</div><div class="value">${money(__sum(l))} ₺</div><div style="font-size:11px;color:var(--muted);">${l.length} ödeme</div></div>`;
+  document.getElementById('pay-summary').innerHTML = __box('ok', 'Toplam', list) + __box('warn', '💵 Nakit', __cash) + __box('blue', '🏦 IBAN', __iban) + (__oth.length ? __box('', 'Diğer', __oth) : '');
+  if (__ym) list = list.filter(p=>p.method===__ym);
   const tb = document.getElementById('payments-tbody');
-  if (!list.length) { tb.innerHTML = `<tr><td colspan="8"><div class="empty">Kayıt yok.</div></td></tr>`; return; }
+  if (!list.length) { tb.innerHTML = `<tr><td colspan="7"><div class="empty">Kayıt yok.</div></td></tr>`; return; }
   tb.innerHTML = list.map(p=>{
-    const campCell = p.campaignName
-      ? `<span class="tag-chip">🎉 ${p.campaignName}</span>${p.discount>0?`<br><small style="color:var(--ok)">−${money(p.discount)} ₺</small>`:''}`
-      : '<span style="color:var(--muted)">—</span>';
-    let amtCell = p.listPrice && p.listPrice !== p.amount
-      ? `<b>${money(p.amount)} ₺</b><br><small style="color:var(--muted);text-decoration:line-through">${money(p.listPrice)} ₺</small>`
-      : `<b>${money(p.amount)} ₺</b>`;
-    // IBAN: show tax breakdown
-    if (p.method === 'IBAN') {
-      const t = calcTax(+p.amount||0, 'IBAN');
-      amtCell += `<br><small style="color:var(--blue)">net ${money(t.net)} + KDV ${money(t.kdv)}</small>`;
-    }
-    const methodBadge = p.method==='IBAN' ? '<span class="badge blue">IBAN</span>' : (p.method||'—');
+    const pm = paymentMonthOf(p), refund = p.refund || (+p.amount || 0) < 0;
     const groupCell = p.groupId ? `<br><small style="color:var(--p2)">👯 ${groupNameForMonth(p.groupId, p.packageMonth || String(p.date||'').slice(0,7))}</small>${__poolBadge177(p)}` : ''; // v177 (P1): askida/fazla odeme rozeti
+    const methodBadge = p.method==='IBAN' ? '<span class="badge blue">IBAN</span>' : (p.method==='Nakit' ? '<span class="badge">Nakit</span>' : (p.method||'—'));
     return `<tr>
-      <td data-label="Tarih">${fmtDate(p.date)}${(()=>{ const __pm=paymentMonthOf(p); return (__pm && __pm!==String(p.date||'').slice(0,7)) ? ' <span class="badge" style="background:#eef2f7;color:#3a4a5a;font-size:10px;" title="Odeme bu paketin ayina sayilir">📦 '+(typeof __shortMonth==='function'?__shortMonth(__pm):__pm)+'</span>' : ''; })()}</td>
+      <td data-label="Ödeme Tarihi">${fmtDate(p.date)}</td>
       <td data-label="Üye" class="card-title">${memberName(p.memberId)}${groupCell}</td>
-      <td data-label="Paket">${escapeHtml(paymentPkgLabel(p))}<br><small style="color:var(--muted)">${(p.sessions!==undefined&&p.sessions!==null&&p.sessions!=='')?p.sessions+' ders':''}${(p.size!==undefined&&p.size!==null&&p.size!=='')?(p.sessions?' · ':'')+p.size+' kişilik':''}</small></td>
-      <td data-label="Kampanya">${campCell}</td>
-      <td data-label="Tutar">${amtCell}</td>
+      <td data-label="Hangi Ay">${pm ? escapeHtml(pkgMonthLabel(pm) || pm) : '—'}</td>
+      <td data-label="Tutar"><b>${money(p.amount)} ₺</b>${refund ? ' <span class="badge" style="background:#fdecea;color:#b3261e;">↩️ İade</span>' : ''}</td>
       <td data-label="Yöntem">${methodBadge}</td>
-      <td data-label="Not">${p.note||''}</td>
+      <td data-label="Not"${(p.note || p.campaignName) ? '' : ' class="pay-nonote221"'}>${p.campaignName ? `<small style="color:var(--muted)">🎉 ${p.campaignName}</small> ` : ''}${p.note||''}</td>
       <td class="card-actions"><button class="btn small secondary no-print" onclick="printReceipt('${p.id}')" title="Yazdırılabilir makbuz">🧾</button> <button class="btn small secondary" onclick="openPaymentModal('${p.memberId}','${p.id}')">Düzenle</button></td>
     </tr>`;
   }).join('');
@@ -18498,7 +18502,7 @@ const STAFF_SECTIONS = [
   { key:'members',   label:'👥 Üyeler' },
   { key:'archive',   label:'💤 Pasif Üyeler' },
   { key:'instructors', label:'🧑‍🏫 Hocalar & Maaşlar', money:true },
-  { key:'payments',  label:'💰 Finans (Ödemeler)', money:true },
+  { key:'payments',  label:'💰 Finans (Üye ödemeleri)', money:true },
   { key:'reports',   label:'📈 Raporlar', money:true },
 ];
 const STAFF_PERM_DEFAULTS = { dashboard:true, calendar:true, members:true, archive:true, instructors:false, payments:false, reports:false };
@@ -18512,7 +18516,7 @@ function renderStaffPerms() {
   const box = document.getElementById('staff-perms-list');
   if (!box) return;
   const perms = getStaffPerms();
-  box.innerHTML = STAFF_SECTIONS.map(s => {
+  box.innerHTML = STAFF_SECTIONS.filter(s => !(s.key === 'reports' && finSimple221())).map(s => { // v221
     const on = perms[s.key];
     return '<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--border,#eee);">'
       + '<span style="font-size:14px;">' + s.label + (s.money ? ' <span style="font-size:10.5px;color:#c62828;">(para)</span>' : '') + '</span>'
@@ -18540,7 +18544,7 @@ function sbApplyRoleUI() {
     const vis = !!perms[s.key];
     document.querySelectorAll('[data-page="' + s.key + '"], [data-bnav="' + s.key + '"]').forEach(el => { el.style.display = vis ? '' : 'none'; });
   });
-  if (perms.reports && !perms.payments) document.querySelectorAll('[data-page="payments"], [data-bnav="payments"]').forEach(el => { el.style.display = ''; }); // v209: Raporlar Finans'ın içinde
+  if (!finSimple221() && perms.reports && !perms.payments) document.querySelectorAll('[data-page="payments"], [data-bnav="payments"]').forEach(el => { el.style.display = ''; }); // v209: Raporlar Finans'ın içinde
   document.querySelectorAll('#fin-tabs [data-fin="moves"]').forEach(b => { b.style.display = perms.payments ? '' : 'none'; });
   document.querySelectorAll('#fin-tabs [data-fin="rapor"]').forEach(b => { b.style.display = perms.reports ? '' : 'none'; });
   const more = document.getElementById('more-sheet-bg');
@@ -19117,7 +19121,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ========== SÜRÜM TAKİBİ ==========
-const APP_VERSION = '2026.12.24.143-deneme';
+const APP_VERSION = '2026.12.24.144-deneme';
 window.APP_VERSION = APP_VERSION; // debug/test için global
 if (!window.structuredClone) window.structuredClone = function(o){ return JSON.parse(JSON.stringify(o)); }; // v140: eski Chromium (<98) emniyeti — state JSON-güvenli
 const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 dakika
