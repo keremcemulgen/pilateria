@@ -60,7 +60,7 @@ setTimeout(async ()=>{ try {
   let tb=d.getElementById('payments-tbody').innerHTML;
   t('HAZIRAN filtresi: gec odeme (P1) GORUNUR', /15\.07\.2026|IŞIL|ISIL/i.test(tb), tb.slice(0,80));
   t('HAZIRAN filtresi: Temmuz paketi (P2) GORUNMEZ', !/ozge/i.test(tb));
-  t('gec odemede 📦 paket-ayi rozeti var', /📦/.test(tb));
+  t('gec odemede hangi ay oldugu yazar (v221: "Hangi Ay" sutunu)', /data-label="Hangi Ay">Haziran/.test(tb));
   d.getElementById('pay-month').value='2026-07'; w.renderPayments();
   tb=d.getElementById('payments-tbody').innerHTML;
   t('TEMMUZ filtresi: P2 gorunur, P1 gorunmez', /ozge/i.test(tb) && !/isil/i.test(tb.replace(/IŞIL \(2\. Paket\)/g,'')), '');

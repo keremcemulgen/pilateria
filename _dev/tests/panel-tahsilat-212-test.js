@@ -57,7 +57,7 @@ setTimeout(() => { try {
   t('Panel bu ay alınan GEÇEN/GELECEK ay paketlerini (P2, P4) SAYMAZ', pv !== 13000, pv);
   t('kart etiketi "… Tahsilatı (₺)"', /Tahsilatı/.test(d.getElementById('s-revenue-label').textContent), d.getElementById('s-revenue-label').textContent);
   t('kart altı: "bu ayın paketleri · Üyeler › Ödenmiş ile aynı"', /bu ayın paketleri/.test((d.getElementById('s-revenue-sub') || {}).textContent || '') && /Üyeler › Ödenmiş ile aynı/.test((d.getElementById('s-revenue-sub') || {}).textContent || ''), (d.getElementById('s-revenue-sub') || {}).textContent);
-  t('panel başlık notu esasları söyler (tahsilat = paketler, net kâr = para esası)', /tahsilat = bu ayın paketleri/.test(d.getElementById('page-dashboard').textContent) && /net kâr = para esası/.test(d.getElementById('page-dashboard').textContent));
+  t('panel başlık notu esası söyler (tahsilat = paketler); v221: Net Kâr kutusu gizli', /tahsilat = bu ayın paketleri/.test(d.getElementById('page-dashboard').textContent) && d.getElementById('s-netprofit-card221').style.display === 'none');
 
   console.log('[3] Net Kâr kartı para esasında kalır (Finans › Özet ile aynı); Finans/Raporlar tahsilatı ödeme günü');
   const np = d.getElementById('s-netprofit').textContent.trim();

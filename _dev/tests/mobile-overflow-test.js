@@ -28,8 +28,7 @@ setTimeout(()=>{ try {
   w.renderPayments();
   const tb=d.getElementById('payments-tbody').innerHTML;
   t('cikti "undefined kisilik" ICERMEZ', !/undefined/.test(tb), tb.match(/[^>]*undefined[^<]*/)||'temiz');
-  t('size tanimsizsa "8 ders" yazar (kisilik yok)', /8 ders</.test(tb) || /8 ders<\/small/.test(tb) || tb.includes('8 ders'), '');
-  t('size varsa "8 ders · 1 kişilik"', /8 ders · 1 kişilik/.test(tb), '');
+  t('v221: sade liste — hangi ay ödemesi olduğu yazar', /data-label="Hangi Ay">Temmuz/.test(tb), '');
   t('uzun grup adi yine gorunur (icerik kaybi yok)', /NURDAN AKYILDIZ/.test(tb));
 
   console.log('[2] Mobil CSS kurallari mevcut (kaynak dosyada)');

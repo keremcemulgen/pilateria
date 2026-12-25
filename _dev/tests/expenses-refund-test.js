@@ -4,7 +4,7 @@ const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(process.argv[2], 'utf-8');
 const dom = new JSDOM(html, {
   runScripts:'dangerously', url:'https://localhost/p.html', pretendToBeVisual:true,
-  beforeParse(w){
+  beforeParse(w){ w.__FIN_DETAIL_221 = true; /* v221: ayrıntılı finans ekranı yalnız testte açık */
     w.matchMedia=w.matchMedia||(q=>({matches:false,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}));
     w.fetch=()=>Promise.resolve({ok:false,json:()=>Promise.resolve({})});
     if(!w.structuredClone)w.structuredClone=o=>JSON.parse(JSON.stringify(o));

@@ -199,7 +199,7 @@ setTimeout(async ()=>{ try {
   console.log('[F15] ODEMELER: "Toplam Ders Hakkı" taksitleri cift saymaz');
   fixture();
   w.eval(`state.payments = state.payments.filter(p=>p.id!=='pc'); state.payments.push({id:'pc1',memberId:'C',groupId:'',date:'${CM}-01',packageMonth:'${CM}',sessions:8,amount:2000,listPrice:4500,discount:0,method:'Nakit',pkgName:'8 Ders'},{id:'pc2',memberId:'C',groupId:'',date:'${CM}-10',packageMonth:'${CM}',sessions:8,amount:2500,listPrice:4500,discount:0,method:'Nakit',pkgName:'8 Ders'}); document.getElementById('pay-month').value='${CM}'; document.getElementById('pay-member-filter').value='C'; renderPayments();`);
-  t('C icin Toplam Ders Hakki 8 (16 degil)', +statVal('#pay-summary .stat','Toplam Ders Hakkı')===8, statVal('#pay-summary .stat','Toplam Ders Hakkı'));
+  t('v221: "Toplam Ders Hakkı" kutusu kalktı; iki taksitin toplamı bir kez (4.500)', statVal('#pay-summary .stat','Toplam Ders Hakkı')===null && /4\.500/.test((d.querySelector('#pay-summary .stat')||{}).textContent||''), (d.querySelector('#pay-summary')||{}).textContent);
   w.eval("document.getElementById('pay-member-filter').value='';");
 
   console.log('[F16] UYELER satiri / vadesi gecen: fiyat tanimsizsa borc UYDURULMAZ; "uzadi" (0 ₺) borc degildir');

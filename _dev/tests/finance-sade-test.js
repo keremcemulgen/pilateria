@@ -6,7 +6,7 @@ const fs=require('fs'); const {JSDOM}=require('jsdom');
 const html=fs.readFileSync(process.argv[2],'utf-8');
 let pass=0,fail=0;
 function t(n,c,x){if(c){pass++;console.log('  OK ',n);}else{fail++;console.log('  FAIL',n,x!==undefined?'-> '+x:'');}}
-function boot(ls){ return new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/p.html',pretendToBeVisual:true,beforeParse(w){
+function boot(ls){ return new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/p.html',pretendToBeVisual:true,beforeParse(w){ w.__FIN_DETAIL_221 = true; /* v221: ayrıntılı finans ekranı yalnız testte açık */
   w.matchMedia=w.matchMedia||(q=>({matches:false,media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}}));
   w.fetch=()=>Promise.resolve({ok:false,json:()=>Promise.resolve({})});
   if(!w.structuredClone)w.structuredClone=o=>JSON.parse(JSON.stringify(o));
@@ -100,7 +100,7 @@ setTimeout(async function(){try{
   { const w=boot(); await tick(1200); w.eval(FX); const d=w.document;
     w.eval("switchPage('payments'); finSwitchTab196('moves')"); await tick(100);
     const tb=d.querySelector('#fin-panel-moves .toolbar').textContent;
-    t('düğmeler: + Üye ödemesi · + Gider · 📄 Kart ekstresi yükle · ⇄ Para aktar', /\+ Üye ödemesi/.test(tb) && /\+ Gider/.test(tb) && /Kart ekstresi yükle/.test(tb) && /⇄ Para aktar/.test(tb) && !/Nakit Hareketi/.test(tb), tb.replace(/\s+/g,' '));
+    t('düğmeler (v221: gizli ayrıntılı ekran): + Gider · 📄 Kart ekstresi yükle · ⇄ Para aktar', /\+ Gider/.test(tb) && /Kart ekstresi yükle/.test(tb) && /⇄ Para aktar/.test(tb) && !/Nakit Hareketi/.test(tb), tb.replace(/\s+/g,' '));
     t('cari ve vadeli alanları görünmez', d.getElementById('exp-cp').style.display==='none' && d.getElementById('exp-vadeli').parentElement.style.display==='none');
     t('kapsam: Stüdyo / 🏠 Ev', /🏠 Ev/.test(d.getElementById('exp-scope').textContent));
     t('hesap hareketleri kapalı gelir', !d.getElementById('fin-moves-card').open);
