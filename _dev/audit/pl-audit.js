@@ -107,8 +107,8 @@ window.__plAudit = function(ay, opts) {
     if (pm) pm.value = M; if (mf) mf.value = '';
     renderPayments();
     const ps = statsOf('#pay-summary .stat');
-    R.checks++; if (!eq(parseTL(pick(ps, 'Toplam Tutar')), sumPay)) bad('UI_PAYMENTS_TOTAL≠Σpayments', pick(ps, 'Toplam Tutar'));
-    R.checks++; if (+pick(ps, 'Ödeme Sayısı') !== pays.length) bad('UI_PAYMENTS_COUNT', pick(ps, 'Ödeme Sayısı'));
+    R.checks++; if (!eq(parseTL(pick(ps, 'Toplam')), sumPay)) bad('UI_PAYMENTS_TOTAL≠Σpayments', pick(ps, 'Toplam')); // v221: Toplam / Nakit / IBAN kutuları
+    R.checks++; const __cnt = parseInt(((document.querySelector('#pay-summary .stat') || {}).textContent || '').replace(/^[\s\S]*₺/, ''), 10); if (__cnt !== pays.length) bad('UI_PAYMENTS_COUNT', __cnt);
     if (pm && prevP !== null) pm.value = prevP; if (mf) mf.value = prevF;
   } catch (e) { bad('UI_PAYMENTS_ERR', e.message); }
   try {
